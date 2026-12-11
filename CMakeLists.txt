@@ -6,14 +6,11 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Project Configuration
 project(stm32f0_basic
         VERSION 1.0.0
-        LANGUAGES C CXX ASM
+        LANGUAGES C ASM
 )
 
-# C/C++ Standards
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Build type
 if (NOT CMAKE_BUILD_TYPE)
@@ -64,7 +61,6 @@ add_subdirectory(src)
 # Ассемблерный startup не получает -flto (COMPILE_LANGUAGE отсекает ASM).
 target_compile_options(${PROJECT_NAME} PRIVATE
         $<$<AND:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>,$<COMPILE_LANGUAGE:C>>:-flto>
-        $<$<AND:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>,$<COMPILE_LANGUAGE:CXX>>:-flto>
 )
 target_link_options(${PROJECT_NAME} PRIVATE
         "-Wl,-Map=${CMAKE_BINARY_DIR}/${PROJECT_NAME}.map"
@@ -78,16 +74,7 @@ target_link_options(${PROJECT_NAME} PRIVATE
 target_link_libraries(${PROJECT_NAME}
     PUBLIC
         cmsis
-        etl::etl
 )
-
-# Optional: ETL support
-if (NO_STL)
-    target_compile_definitions(${PROJECT_NAME}
-        PUBLIC
-            ETL_NO_STL
-    )
-endif ()
 
 # ============
 # Link options
@@ -104,7 +91,7 @@ endif ()
 # Add firmware info
 # =================
 # Хеш пишется в generated/fw_git_defs.h на каждый ninja, не только на cmake.
-# copy_if_different: fw_info.cpp пересобирается, только если HEAD реально сменился.
+# copy_if_different: fw_info.c пересобирается, только если HEAD реально сменился.
 
 set(FW_GIT_DEFS ${CMAKE_BINARY_DIR}/generated/fw_git_defs.h)
 execute_process(
@@ -157,6 +144,5 @@ message(STATUS "Build Type:   ${CMAKE_BUILD_TYPE}")
 message(STATUS "C flags:      ${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${_stm32_bt}}")
 message(STATUS "Toolchain:    ${CMAKE_C_COMPILER_ID}")
 message(STATUS "C Standard:   ${CMAKE_C_STANDARD}")
-message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "===================================")
 message(STATUS "")

@@ -99,20 +99,6 @@ function(add_wsh_shell_library)
     message(STATUS "wsh-shell: Configured")
 endfunction()
 
-# ------------------------------------------
-# ETL (Embedded Template Library) - Optional
-# ------------------------------------------
-function(add_etl_library)
-    set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
-    # set(NO_STL ON CACHE BOOL "" FORCE)
-
-    # Снимает флаг, который старые конфигурации оставляли в кэше на весь проект.
-    unset(CMAKE_SUPPRESS_DEVELOPER_WARNINGS CACHE)
-    add_subdirectory(third_party/etl EXCLUDE_FROM_ALL)
-
-    message(STATUS "ETL: Configured (NO_STL mode)")
-endfunction()
-
 # -------------
 # FatFS Library
 # -------------
@@ -141,7 +127,6 @@ macro(configure_all_third_party_libraries)
     # add_lvgl_library()
     # add_freertos_library()
     # add_wsh_shell_library()
-    add_etl_library()
     # add_fatfs_library()
     # add_usbd_msc_library()
 

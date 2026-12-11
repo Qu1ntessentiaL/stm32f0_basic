@@ -5,7 +5,6 @@
 # Recursively find all source files
 file(GLOB_RECURSE APP_SOURCES
         ${CMAKE_CURRENT_LIST_DIR}/*.c
-        ${CMAKE_CURRENT_LIST_DIR}/*.cpp
 )
 
 # Exclude specific files (if needed)

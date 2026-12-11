@@ -1,3 +1,0 @@
-[submodule "Libraries/etl"]
-	path = third_party/etl
-	url = git@github.com:ETLCPP/etl.git
