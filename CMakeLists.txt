@@ -31,11 +31,11 @@ include(CompilerFlags)
 # ===================
 # add_subdirectory(toolchain/mem_sections)
 
-# =====================
-# Third-Party Libraries
-# =====================
-include(ThirdParty)
-configure_all_third_party_libraries()
+# ===========
+# STM32CubeF0
+# ===========
+include(STM32Cube)
+add_stm32cube()
 
 # ===============
 # Main Executable

@@ -59,6 +59,11 @@ static void build_match_table(void) {
     }
 }
 
+static void reset_on_bad_rom(void) {
+    NVIC_SystemReset();
+    while (1) {}
+}
+
 static void check_rom_table(void) {
     uint8_t slot;
     bool unspecified = false;
@@ -68,11 +73,11 @@ static void check_rom_table(void) {
             continue;
         }
         if (dallas_crc8(DS18X20_SENSORS[slot], 7) != DS18X20_SENSORS[slot][7]) {
-            while (1) {}
+            reset_on_bad_rom();
         }
     }
     if (DS18X20_SENSOR_COUNT != 1 && unspecified) {
-        while (1) {}
+        reset_on_bad_rom();
     }
 }
 

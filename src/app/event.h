@@ -10,7 +10,6 @@ typedef enum {
     EVT_BUTTON_S4,
     EVT_TEMP_READY,
     EVT_TICK_100MS,
-    EVT_DISPLAY_TIMEOUT,
     EVT_ANY
 } EventType;
 

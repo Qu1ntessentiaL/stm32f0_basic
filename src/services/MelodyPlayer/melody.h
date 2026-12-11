@@ -22,4 +22,4 @@ void melody_bind(Melody *m, Pwm *driver);
 void melody_play(Melody *m, const Note *notes, uint16_t count);
 void melody_stop(Melody *m);
 bool melody_is_playing(const Melody *m);
-void melody_poll(Melody *m);
+void melody_poll(Melody *m, uint32_t now);

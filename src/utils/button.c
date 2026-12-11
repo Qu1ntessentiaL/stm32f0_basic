@@ -1,6 +1,5 @@
 #include "button.h"
 #include "config.h"
-#include "rcc.h"
 
 static bool time_reached(uint32_t now, uint32_t deadline) {
     return (int32_t)(now - deadline) >= 0;
@@ -19,8 +18,7 @@ void button_init(Button *b, GPIO_TypeDef *port, uint8_t pin) {
     b->hold_deadline = 0;
 }
 
-ButtonEvent button_tick(Button *b) {
-    uint32_t now = rcc_ms();
+ButtonEvent button_tick(Button *b, uint32_t now) {
     bool raw = !gpio_read(&b->gpio);
     ButtonEvent e = BTN_NONE;
 

@@ -54,8 +54,13 @@ void tim_start(Tim *t) { t->tim->CR1 |= TIM_CR1_CEN; }
 void tim_stop(Tim *t) { t->tim->CR1 &= ~TIM_CR1_CEN; }
 
 uint16_t tim_take_irq_count(Tim *t) {
-    uint16_t n = t->irq_count;
+    uint32_t primask = __get_PRIMASK();
+    uint16_t n;
+
+    __disable_irq();
+    n = t->irq_count;
     t->irq_count = 0;
+    __set_PRIMASK(primask);
     return n;
 }
 

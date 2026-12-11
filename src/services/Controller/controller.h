@@ -35,8 +35,6 @@ struct Controller {
     uint32_t last_pid_ms;
     bool s1_held;
     bool s2_held;
-    bool s3_held;
-    bool s4_held;
     uint8_t error_blink;
     bool in_menu;
     uint8_t menu_item;
@@ -57,4 +55,4 @@ void controller_bind(Controller *c, Ht1621 *display, Beep *beep, Pwm *heater,
                      Gpio *red_led, Gpio *light, Gpio *green_led);
 void controller_init(Controller *c);
 void controller_process(Controller *c, const Event *e);
-void controller_poll(Controller *c);
+void controller_poll(Controller *c, uint32_t now);

@@ -43,15 +43,7 @@ static bool guard_menu_s4(const Controller *c, const Event *e) {
     return e->value == 0 && !menu_locked(c);
 }
 
-static bool guard_menu_s1(const Controller *c, const Event *e) {
-    return c->in_menu && e->value == 0 && !menu_locked(c);
-}
-
-static bool guard_menu_s2(const Controller *c, const Event *e) {
-    return c->in_menu && e->value == 0 && !menu_locked(c);
-}
-
-static bool guard_menu_s3(const Controller *c, const Event *e) {
+static bool guard_menu_click(const Controller *c, const Event *e) {
     return c->in_menu && e->value == 0 && !menu_locked(c);
 }
 
@@ -93,7 +85,6 @@ static void display_temperature(Controller *c, char label, int value) {
     char text[7] = {'t', label, ' ', ' ', ' ', '0', '\0'};
 
     if (!c->display) return;
-    ht1621_clear_seg(c->display);
 
     clamped = value;
     if (clamped < -99) clamped = -99;
@@ -225,6 +216,7 @@ static void apply_state(Controller *c, CtrlState next) {
 
 static CtrlState action_temp(Controller *c, const Event *e) {
     CtrlState next;
+    bool refresh;
     if (e->slot != DS18X20_CONTROL_SLOT) return c->state;
 
     if (ds18x20_is_error((int16_t)e->value)) {
@@ -236,10 +228,11 @@ static CtrlState action_temp(Controller *c, const Event *e) {
         return CTRL_ERROR;
     }
 
+    refresh = !c->have_sample || c->sensor_fault || c->current != e->value;
     c->have_sample = true;
     c->sensor_fault = false;
     c->current = e->value;
-    if (!c->in_menu && !c->showing_setpoint) display_current(c);
+    if (refresh && !c->in_menu && !c->showing_setpoint) display_current(c);
 
     next = evaluate_state(c);
     if (next != CTRL_ERROR) {
@@ -260,10 +253,10 @@ static CtrlState action_temp(Controller *c, const Event *e) {
     return next;
 }
 
-static CtrlState action_decrease(Controller *c, const Event *e) {
-    (void)e;
-    c->setpoint -= SETPOINT_STEP;
+static CtrlState adjust_setpoint(Controller *c, int delta) {
+    c->setpoint += delta;
     if (c->setpoint < CONTROLLER_SETPOINT_MIN) c->setpoint = CONTROLLER_SETPOINT_MIN;
+    if (c->setpoint > CONTROLLER_SETPOINT_MAX) c->setpoint = CONTROLLER_SETPOINT_MAX;
     c->showing_setpoint = true;
     c->setpoint_deadline = rcc_ms() + CONTROLLER_SETPOINT_DISPLAY_DURATION_MS;
     display_setpoint(c);
@@ -273,17 +266,14 @@ static CtrlState action_decrease(Controller *c, const Event *e) {
     return evaluate_state(c);
 }
 
+static CtrlState action_decrease(Controller *c, const Event *e) {
+    (void)e;
+    return adjust_setpoint(c, -SETPOINT_STEP);
+}
+
 static CtrlState action_increase(Controller *c, const Event *e) {
     (void)e;
-    c->setpoint += SETPOINT_STEP;
-    if (c->setpoint > CONTROLLER_SETPOINT_MAX) c->setpoint = CONTROLLER_SETPOINT_MAX;
-    c->showing_setpoint = true;
-    c->setpoint_deadline = rcc_ms() + CONTROLLER_SETPOINT_DISPLAY_DURATION_MS;
-    display_setpoint(c);
-    pid_reset(&c->pid);
-    c->heater_power = 0;
-    c->last_pid_ms = rcc_ms();
-    return evaluate_state(c);
+    return adjust_setpoint(c, SETPOINT_STEP);
 }
 
 static CtrlState action_pid_tick(Controller *c, const Event *e) {
@@ -362,9 +352,9 @@ static const Transition transitions[] = {
 
         {EVT_BUTTON_S4, CTRL_ANY, guard_menu_s4, action_menu_toggle, CTRL_COMPUTE},
         {EVT_BUTTON_S1, CTRL_ANY, guard_menu_combo, action_menu_toggle, CTRL_COMPUTE},
-        {EVT_BUTTON_S1, CTRL_ANY, guard_menu_s1, action_menu_prev, CTRL_COMPUTE},
-        {EVT_BUTTON_S2, CTRL_ANY, guard_menu_s2, action_menu_next, CTRL_COMPUTE},
-        {EVT_BUTTON_S3, CTRL_ANY, guard_menu_s3, action_menu_apply, CTRL_COMPUTE},
+        {EVT_BUTTON_S1, CTRL_ANY, guard_menu_click, action_menu_prev, CTRL_COMPUTE},
+        {EVT_BUTTON_S2, CTRL_ANY, guard_menu_click, action_menu_next, CTRL_COMPUTE},
+        {EVT_BUTTON_S3, CTRL_ANY, guard_menu_click, action_menu_apply, CTRL_COMPUTE},
 
         {EVT_TEMP_READY, CTRL_ANY, 0, action_temp, CTRL_COMPUTE},
         {EVT_BUTTON_S1, CTRL_ANY, guard_click_s1, action_decrease, CTRL_COMPUTE},
@@ -392,8 +382,6 @@ void controller_bind(Controller *c, Ht1621 *display, Beep *beep, Pwm *heater,
     c->last_pid_ms = 0;
     c->s1_held = false;
     c->s2_held = false;
-    c->s3_held = false;
-    c->s4_held = false;
     c->error_blink = 0;
     c->in_menu = false;
     c->menu_item = 0;
@@ -441,14 +429,6 @@ void controller_process(Controller *c, const Event *e) {
         if (e->value == 0) c->s2_held = false;
         else if (e->value == 1) c->s2_held = true;
     }
-    if (e->type == EVT_BUTTON_S3) {
-        if (e->value == 0) c->s3_held = false;
-        else if (e->value == 1) c->s3_held = true;
-    }
-    if (e->type == EVT_BUTTON_S4) {
-        if (e->value == 0) c->s4_held = false;
-        else if (e->value == 1) c->s4_held = true;
-    }
 
     for (i = 0; i < sizeof(transitions) / sizeof(transitions[0]); i++) {
         const Transition *t = &transitions[i];
@@ -467,10 +447,10 @@ void controller_process(Controller *c, const Event *e) {
     }
 }
 
-void controller_poll(Controller *c) {
-    if (c->in_menu && time_reached(rcc_ms(), c->menu_deadline)) leave_menu(c);
+void controller_poll(Controller *c, uint32_t now) {
+    if (c->in_menu && time_reached(now, c->menu_deadline)) leave_menu(c);
     if (c->in_menu || !c->showing_setpoint) return;
-    if (time_reached(rcc_ms(), c->setpoint_deadline)) {
+    if (time_reached(now, c->setpoint_deadline)) {
         display_current(c);
         apply_state(c, evaluate_state(c));
     }

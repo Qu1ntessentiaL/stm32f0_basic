@@ -13,4 +13,4 @@ typedef struct {
 
 void beep_bind(Beep *b, Pwm *driver);
 void beep_request(Beep *b, uint16_t freq, uint16_t duration_ms);
-void beep_poll(Beep *b);
+void beep_poll(Beep *b, uint32_t now);

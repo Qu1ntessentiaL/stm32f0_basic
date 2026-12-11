@@ -17,9 +17,9 @@ void beep_request(Beep *b, uint16_t freq, uint16_t duration_ms) {
     b->end_time = rcc_ms() + duration_ms;
 }
 
-void beep_poll(Beep *b) {
+void beep_poll(Beep *b, uint32_t now) {
     if (!b->active) return;
-    if (rcc_ms() < b->end_time) return;
+    if ((int32_t)(now - b->end_time) < 0) return;
     pwm_set_power(b->driver, 0);
     b->active = false;
 }

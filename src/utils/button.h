@@ -20,5 +20,5 @@ typedef struct {
 } Button;
 
 void button_init(Button *b, GPIO_TypeDef *port, uint8_t pin);
-ButtonEvent button_tick(Button *b);
+ButtonEvent button_tick(Button *b, uint32_t now);
 bool button_stable_pressed(const Button *b);
